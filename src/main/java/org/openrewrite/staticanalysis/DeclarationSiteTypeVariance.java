@@ -70,6 +70,7 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
 
     @Option(displayName = "Exclude final classes",
             description = "If true, do not add `? extends` variance to final classes. " +
+                          "Defaults to true, since final classes have no subtypes and `? extends` adds no value. " +
                           "`? super` variance will be added regardless of finality.",
             required = false)
     @Nullable
@@ -1257,7 +1258,8 @@ public class DeclarationSiteTypeVariance extends ScanningRecipe<DeclarationSiteT
                     }
                 }
                 if (variance == VariantTypeSpec.Variance.OUT &&
-                    ((Boolean.TRUE.equals(excludeFinalClasses) && fq.getFlags().contains(Flag.Final)) ||
+                    ("java.lang.Object".equals(fq.getFullyQualifiedName()) ||
+                     (!Boolean.FALSE.equals(excludeFinalClasses) && fq.getFlags().contains(Flag.Final)) ||
                      (outermost(fq).getFullyQualifiedName().equals(outermost(owner).getFullyQualifiedName()) &&
                       (fq.getMembers().stream().anyMatch(v -> v.hasFlags(Flag.Private)) ||
                        fq.getMethods().stream().anyMatch(m -> m.hasFlags(Flag.Private)))))) {
