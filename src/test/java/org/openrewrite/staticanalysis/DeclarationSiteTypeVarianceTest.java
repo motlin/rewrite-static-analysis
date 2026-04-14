@@ -244,6 +244,68 @@ class DeclarationSiteTypeVarianceTest implements RewriteTest {
     }
 
     @Test
+    void doNotAddExtendsObject() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.Function<IN, OUT>"),
+            null,
+            null
+          )),
+          //language=java
+          java(
+            """
+              import java.util.function.Function;
+              class Test {
+                  void test(Function<String, Object> f) {
+                  }
+              }
+              """,
+            """
+              import java.util.function.Function;
+              class Test {
+                  void test(Function<? super String, Object> f) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
+    void doNotAddExtendsFinalClassByDefault() {
+        rewriteRun(
+          spec -> spec.recipe(new DeclarationSiteTypeVariance(
+            List.of("java.util.function.Function<IN, OUT>"),
+            null,
+            null
+          )),
+          //language=java
+          java(
+            """
+              interface In {}
+              """
+          ),
+          //language=java
+          java(
+            """
+              import java.util.function.Function;
+              class Test {
+                  void test(Function<In, String> f) {
+                  }
+              }
+              """,
+            """
+              import java.util.function.Function;
+              class Test {
+                  void test(Function<? super In, String> f) {
+                  }
+              }
+              """
+          )
+        );
+    }
+
+    @Test
     void overriddenMethods() {
         rewriteRun(
           //language=java
